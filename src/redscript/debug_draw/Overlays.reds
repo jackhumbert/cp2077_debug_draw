@@ -1,8 +1,8 @@
 // World overlays: the engine's own collision, AI navmesh and trigger volumes around a point, as wireframes.
 //
 // Each *Edges native returns line point pairs (a, b, a, b, ...) for DebugDraw.Lines. Results are cached in the
-// plugin and rebuilt when the centre moves (by 1 m or 5 % of the radius) or every second (every 0.1 s for collision
-// that includes moving bodies), so calling a Show* helper every frame is cheap.
+// plugin and rebuilt when the centre moves (by 1 m or 5 % of the radius) or every second (static collision every 5 s,
+// collision that includes moving bodies every 0.1 s), so calling a Show* helper every frame is cheap.
 //
 // navmesh agent: 0 human (the default), 1 vehicle. boundary true returns the navmesh's outer edges (walls, drops),
 // false its inner triangle edges.

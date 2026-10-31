@@ -23,7 +23,8 @@ DebugDrawOverlays.ShowCollision(at, 15.0);
 | `DebugDraw_OverlayStats()` | one line per overlay: what its last build found |
 
 Results are cached in the plugin per (overlay, parameters) and rebuilt when the centre moves by 1 m or 5 % of the
-radius, or after 1 s. Collision of moving bodies only (`actors` 2) is rebuilt every frame (a 5 ms cache only shares
+radius, or after 1 s (static collision only after 5 s: its rebuild takes 9 ms at 60 m and 14 ms past 120 m on the
+calling frame). Collision of moving bodies only (`actors` 2) is rebuilt every frame (a 5 ms cache only shares
 one build between the frame's two BeginFrame calls), and collision of both kinds after 0.1 s. Calling the helpers
 every frame costs one array copy per call. A build that faults (an offset moved after a patch) is caught with SEH,
 logged with the stage it was in, and turns that overlay off until the game restarts. `Stats()` gives each build's
@@ -34,9 +35,10 @@ shape pointer from this frame's query plus a hash of its geometry (so a reused a
 mistaken for it), and its placed lines are reused while its pose is unchanged: most PhysX "dynamic" bodies near V are
 parked props. Collision queries run on one long-lived thread with a 16 MB stack.
 
-The settings page's "World overlays" are drawn by the plugin itself (`DebugDraw_SetWorldOverlays`): each drawer
-build looks up the entity's position and keeps one list of line shapes per overlay source, remade only when that
-source's build changes. Measured at the Heywood market with about 1,100 moving shapes within 20 m (2026-10-31): the
+The settings page's "World overlays" are drawn by the plugin itself (`DebugDraw_SetWorldOverlays`, kinds 1 navmesh,
+2 triggers, 4 static collision, 8 moving collision; radius 1 to 200 m, navmesh and triggers 1.5 times it capped at
+200 m): each drawer build looks up the entity's position and keeps one list of line shapes per overlay source, remade
+only when that source's build changes. Measured at the Heywood market with about 1,100 moving shapes within 20 m (2026-10-31): the
 PhysX query 0.6 to 0.8 ms, the moving shapes 1.7 to 2.1 ms, the whole per-frame overlay work 3.7 to 4 ms (6 to 8.7 ms
 before the caching).
 
@@ -96,6 +98,8 @@ before using it.
   origin (PhysX positions are world minus it; `helper::ConvertHit` adds it back).
 - `PxScene::overlap` is vtable `+0x300` (as `SyncOverlapN` calls it); the hit callback is the stock
   `PxHitCallback<PxOverlapHit>` with 32-byte hits (touches at `+0x30`, count at `+0x3C`).
+- The overlap asks only for the actors it draws (`PxQueryFlag` eSTATIC 0x1 for `actors` 1, eDYNAMIC 0x2 for 2,
+  both for 0, always with eNO_BLOCK 0x20), so the every-frame moving-body query does not walk the static world.
 - PhysX virtuals checked against the game's own calls: `PxShape::getGeometry +0x48` and `getLocalPose +0x98`
   (`PxRigidBodyExt::computeMassPropertiesFromShapes`, `PxShapeExt`), `PxRigidActor::getGlobalPose +0xA0`,
   `PxTriangleMesh` `getVertices +0x30`, `getNbTriangles +0x48`, `getTriangles +0x50` (cloth
@@ -107,7 +111,10 @@ before using it.
 
 - Cost (not timed yet): one overlap and the shape walk per rebuild; at 20 m about 500 shapes (230 boxes, 140 convexes, 110
   triangle meshes with 5700 triangles, 30 capsules) and 21000 lines; at 30 m 900 hits and 24000 lines. Lines are
-  capped at 300000 per call. Static results are kept 1 s, dynamic ones 0.1 s.
+  capped at 300000 per call, and shapes are walked nearest actor first, so the cap drops the farthest ones; `Stats()`
+  then says how far the drawn shapes reach. At Heywood (2026-10-31) static collision reached the cap past about
+  100 m (4900 static shapes at 120 m); before the sort, a 200 m build spent the cap elsewhere and drew nothing round V.
+  Static results are kept 5 s, dynamic ones 0.1 s.
 - Limits: height fields are counted but not drawn (none in the city around the test spot, the terrain outside
   the city may use them); planes are not drawn; only what is streamed into the PhysX scene exists (the same
   bubble as the navmesh); triangle mesh edges shared by two triangles are drawn twice.

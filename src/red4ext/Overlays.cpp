@@ -204,14 +204,16 @@ std::string CollisionFn(const V3 &c, float r, int32_t a, int32_t, Lines &o) { re
 
 // How long a result is reused while the centre stays put: the navmesh and triggers stream in and out with the
 // world. Collision with only moving bodies is rebuilt every frame, so wireframes stay on the cars and NPCs (5 ms only
-// shares one build between the frame's two BeginFrame calls); the static world keeps a second.
+// shares one build between the frame's two BeginFrame calls). The static world keeps 5 s: it only changes as sectors
+// stream, which moving the centre already catches, and a rebuild takes 9 ms at 60 m and 14 ms past 120 m on the
+// calling frame (Heywood, 2026-10-31), a stutter every second at 1 s.
 float RefreshSeconds(Kind aKind, int32_t aParam) {
   switch (aKind) {
   case Kind::Navmesh:
   case Kind::Triggers:
     return 1.0f;
   case Kind::Collision:
-    return aParam == 1 ? 1.0f : aParam == 2 ? 0.005f : 0.1f; // static only, moving only, or both
+    return aParam == 1 ? 5.0f : aParam == 2 ? 0.005f : 0.1f; // static only, moving only, or both
   }
   return 1.0f;
 }

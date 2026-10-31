@@ -51,9 +51,15 @@ public class DebugDrawSettings extends IScriptable {
 
   @runtimeProperty("ModSettings.mod", "Debug Draw")
   @runtimeProperty("ModSettings.category", "World overlays")
-  @runtimeProperty("ModSettings.displayName", "Collision")
-  @runtimeProperty("ModSettings.description", "Physics shapes: static in pale green, moving in orange")
-  public let collision: Bool = true;
+  @runtimeProperty("ModSettings.displayName", "Static collision")
+  @runtimeProperty("ModSettings.description", "Physics shapes of the world that never move (buildings, streets, fixed props), in pale green")
+  public let collisionStatic: Bool = true;
+
+  @runtimeProperty("ModSettings.mod", "Debug Draw")
+  @runtimeProperty("ModSettings.category", "World overlays")
+  @runtimeProperty("ModSettings.displayName", "Moving collision")
+  @runtimeProperty("ModSettings.description", "Physics shapes that can move (cars, NPCs, loose props), in orange, updated every frame")
+  public let collisionDynamic: Bool = true;
 
   @runtimeProperty("ModSettings.mod", "Debug Draw")
   @runtimeProperty("ModSettings.category", "World overlays")
@@ -70,10 +76,10 @@ public class DebugDrawSettings extends IScriptable {
   @runtimeProperty("ModSettings.mod", "Debug Draw")
   @runtimeProperty("ModSettings.category", "World overlays")
   @runtimeProperty("ModSettings.displayName", "Radius")
-  @runtimeProperty("ModSettings.description", "Metres around V. Collision uses this radius, the navmesh and triggers 1.5 times it")
+  @runtimeProperty("ModSettings.description", "Metres around V. Collision uses this radius, the navmesh and triggers 1.5 times it (at most 200). Large radii cost frame time, and only the streamed-in world is drawn")
   @runtimeProperty("ModSettings.step", "5.0")
   @runtimeProperty("ModSettings.min", "5.0")
-  @runtimeProperty("ModSettings.max", "60.0")
+  @runtimeProperty("ModSettings.max", "200.0")
   public let radius: Float = 20.0;
 
   @runtimeProperty("ModSettings.mod", "Debug Draw")
@@ -138,7 +144,7 @@ public class DebugDrawSettingsSystem extends ScriptableSystem {
     DebugDraw_SetDisplay(s.visible, s.textScale, s.labelDistance, s.dimStrength);
     let kinds = 0;
     if s.overlays {
-      kinds = (s.navmesh ? 1 : 0) + (s.triggers ? 2 : 0) + (s.collision ? 4 : 0);
+      kinds = (s.navmesh ? 1 : 0) + (s.triggers ? 2 : 0) + (s.collisionStatic ? 4 : 0) + (s.collisionDynamic ? 8 : 0);
     }
     let player = GameInstance.GetPlayerSystem(this.GetGameInstance()).GetLocalPlayerMainGameObject();
     DebugDraw_SetWorldOverlays(player, kinds, s.radius, s.throughWalls);

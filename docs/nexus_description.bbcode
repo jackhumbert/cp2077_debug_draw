@@ -16,7 +16,7 @@ It is a native C++ RED4ext plugin. Shapes go straight to the engine's debug rend
 [*][b]Timing and ownership:[/b] draw for one frame or for N seconds; every shape belongs to a channel, so Clear only removes your own.
 [*][b]Following things:[/b] PushTransform and PushEntity put shapes in a local space; shapes queued under an entity stay on it as it moves.
 [*][b]Seeing it clearly:[/b] overlay mode draws through walls, X-ray shows a channel's hidden shapes faintly, and Dim darkens the scene so debug shapes stand out.
-[*][b]World overlays:[/b] wireframes of the physics shapes (static in pale green, moving in orange), the navmesh NPCs walk on, and trigger volumes. Turn them on around V from the settings page, or draw them around any point from script. Moving bodies are updated every frame, so their wireframes stay on the cars and NPCs.
+[*][b]World overlays:[/b] wireframes of the physics shapes (static in pale green, moving in orange), the navmesh NPCs walk on, and trigger volumes. Turn them on around V from the settings page (static and moving collision separately, up to 200 m), or draw them around any point from script. Moving bodies are updated every frame, so their wireframes stay on the cars and NPCs.
 [*][b]Materials and custom shaders:[/b] built-in looks (lit, grid, hologram, distance fade, pulse, scanlines, stripes), material parameters you can change from script, and your own HLSL shaders through the included compiler. Shaders reload in game without a restart.
 [*][b]Settings[/b] (with Mod Settings): show or hide everything any mod draws, text size, label distance, dim strength, and the world overlays.
 [/list]

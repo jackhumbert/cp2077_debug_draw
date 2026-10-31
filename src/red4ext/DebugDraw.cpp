@@ -571,7 +571,7 @@ const Item *Placed(const Item &aItem, Item &aScratch) {
 // World overlays drawn every frame around an entity (DebugDraw_SetWorldOverlays, from Debug Draw's own settings):
 // rebuilt at each drawer build from the overlays' caches (see OverlaySlot; moving bodies are re-queried each
 // frame), so they follow the entity and the cars around it with no script timer. Under s_lock.
-constexpr uint32_t kOverlayNavmesh = 1, kOverlayTriggers = 2, kOverlayCollision = 4;
+constexpr uint32_t kOverlayNavmesh = 1, kOverlayTriggers = 2, kOverlayStatic = 4, kOverlayDynamic = 8;
 struct WorldOverlays {
   RED4ext::WeakHandle<RED4ext::IScriptable> entity;
   uint32_t kinds = 0;
@@ -641,7 +641,7 @@ void BuildWorldOverlays() {
     return;
   }
   const RED4ext::Vector4 at{transform.w.x, transform.w.y, transform.w.z, 1.0f};
-  const float wide = o.radius * 1.5f;
+  const float wide = std::fmin(o.radius * 1.5f, 200.0f); // past that nothing is streamed in
   if (o.kinds & kOverlayNavmesh) {
     AddOverlayLines(0, Overlays::Source::Navmesh, at, wide, 0, 0, {0, 150, 170, 255}, 0.0f);
     AddOverlayLines(1, Overlays::Source::Navmesh, at, wide, 0, 1, {60, 255, 255, 255}, 0.02f);
@@ -652,8 +652,10 @@ void BuildWorldOverlays() {
     AddOverlayLines(4, Overlays::Source::Triggers, at, wide, 2, 0, {60, 230, 90, 255}, 0.015f);
     AddOverlayLines(5, Overlays::Source::Triggers, at, wide, 64, 0, {255, 220, 40, 255}, 0.015f);
   }
-  if (o.kinds & kOverlayCollision) {
+  if (o.kinds & kOverlayStatic) {
     AddOverlayLines(6, Overlays::Source::Collision, at, o.radius, 1, 0, {150, 255, 150, 255}, 0.0f);
+  }
+  if (o.kinds & kOverlayDynamic) {
     AddOverlayLines(7, Overlays::Source::Collision, at, o.radius, 2, 0, {255, 150, 40, 255}, 0.0f);
   }
 }
@@ -1380,7 +1382,8 @@ void Native_SetDisplay(RED4ext::IScriptable *, RED4ext::CStackFrame *aFrame, voi
 }
 
 // native func DebugDraw_SetWorldOverlays(entity: ref<Entity>, kinds: Int32, radius: Float, throughWalls: Bool)
-// Draw the world overlays around entity every frame: kinds 1 navmesh, 2 triggers, 4 collision (0 off).
+// Draw the world overlays around entity every frame: kinds 1 navmesh, 2 triggers, 4 static collision,
+// 8 moving collision (0 off).
 void Native_SetWorldOverlays(RED4ext::IScriptable *, RED4ext::CStackFrame *aFrame, void *, int64_t) {
   RED4ext::Handle<RED4ext::IScriptable> entity;
   int32_t kinds = 0;
@@ -1389,7 +1392,7 @@ void Native_SetWorldOverlays(RED4ext::IScriptable *, RED4ext::CStackFrame *aFram
   Read(aFrame, &entity, &kinds, &radius, &throughWalls);
   std::lock_guard lock(s_lock);
   s_worldOverlays.entity = entity;
-  s_worldOverlays.kinds = entity ? static_cast<uint32_t>(kinds) & 7 : 0;
+  s_worldOverlays.kinds = entity ? static_cast<uint32_t>(kinds) & 15 : 0;
   s_worldOverlays.radius = std::isfinite(radius) ? std::fmin(std::fmax(radius, 1.0f), 200.0f) : 20.0f;
   s_worldOverlays.throughWalls = throughWalls;
   ResetOverlaySlots(); // the new settings (through walls, radius) apply to every line

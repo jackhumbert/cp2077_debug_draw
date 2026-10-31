@@ -192,8 +192,10 @@ it, the defaults apply. They act on every mod's shapes:
 - **Show debug drawing**: hides everything every mod draws, without uninstalling anything.
 - **Text size** and **Label distance**: multiply every mod's text and label sizes and label distance limits.
 - **Dim strength**: how much mods may darken the scene with `Dim`; 0 turns dimming off.
-- **World overlays**: collision, navmesh and triggers drawn around V every frame, with a radius and an option to
-  draw them through walls. Moving bodies (cars, NPCs) are queried every frame, so their wireframes stay on them.
+- **World overlays**: static collision, moving collision, navmesh and triggers drawn around V every frame, each
+  switched on its own, with a radius up to 200 m and an option to draw them through walls. Moving bodies (cars, NPCs)
+  are queried every frame, so their wireframes stay on them. Large radii cost frame time; only the streamed-in world
+  (a few hundred metres round V) is there to draw.
 
 ## Materials and custom shaders
 

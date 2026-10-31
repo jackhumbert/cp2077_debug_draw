@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cstdio>
 #include <limits>
+#include <numeric>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -384,8 +385,10 @@ std::string BuildCollision(const V3 &aCenter, float aRadius, int32_t aActors, Li
     V3 halfExtents;
   } box{3, {aRadius, aRadius, aRadius}};
   const PxTransform pose{{0.0f, 0.0f, 0.0f, 1.0f}, {aCenter.x - origin.x, aCenter.y - origin.y, aCenter.z - origin.z}};
-  // eSTATIC | eDYNAMIC | eNO_BLOCK, no filter data: every shape the box touches.
-  PxQueryFilterData filter{{0, 0, 0, 0}, 0x1 | 0x2 | 0x20};
+  // eSTATIC and / or eDYNAMIC as asked, | eNO_BLOCK, no filter data: every shape of those actors the box touches.
+  // Asking for one kind only matters most for moving bodies, queried every frame: the static world is far bigger.
+  const uint16_t actorFlags = aActors == 1 ? 0x1 : aActors == 2 ? 0x2 : 0x1 | 0x2;
+  PxQueryFilterData filter{{0, 0, 0, 0}, static_cast<uint16_t>(actorFlags | 0x20)};
   std::vector<OverlapHit> hits;
   std::vector<OverlapHit> buffer(1024);
   OverlapCallback callback;
@@ -407,6 +410,26 @@ std::string BuildCollision(const V3 &aCenter, float aRadius, int32_t aActors, Li
   if (aActors == 8) {
     return std::to_string(hits.size()) + " hits (query only)";
   }
+  // Nearest actors first, so that once the line cap is reached it is the farthest shapes that go, not whichever ones
+  // PhysX's tree returned last: at 200 m the cap was spent before any static shape around V (2026-10-31).
+  g_stage = "sorting hits";
+  std::vector<float> actorDistance2(hits.size(), std::numeric_limits<float>::infinity());
+  const V3 localCenter{aCenter.x - origin.x, aCenter.y - origin.y, aCenter.z - origin.z};
+  for (size_t i = 0; i < hits.size(); ++i) {
+    if (hits[i].actor) {
+      g_object = hits[i].actor;
+      PxTransform actorPose{};
+      Virtual<PxTransform *>(hits[i].actor, 0xA0, &actorPose);
+      const float dx = actorPose.p.x - localCenter.x, dy = actorPose.p.y - localCenter.y,
+                  dz = actorPose.p.z - localCenter.z;
+      actorDistance2[i] = dx * dx + dy * dy + dz * dz;
+    }
+  }
+  std::vector<uint32_t> order(hits.size());
+  std::iota(order.begin(), order.end(), 0u);
+  std::stable_sort(order.begin(), order.end(),
+                   [&](uint32_t a, uint32_t b) { return actorDistance2[a] < actorDistance2[b]; });
+  float reach2 = 0.0f; // the farthest actor walked before the cap
   Emitter e{aCenter, aRadius * aRadius, aOut};
   // Moving bodies only (rebuilt every frame): place each shape's kept wireframe instead of rebuilding it.
   const bool cached = aActors == 2;
@@ -415,7 +438,11 @@ std::string BuildCollision(const V3 &aCenter, float aRadius, int32_t aActors, Li
   int counts[8] = {};
   int statics = 0, dynamics = 0;
   uint64_t triangles = 0;
-  for (const auto &hit : hits) {
+  for (const uint32_t index : order) {
+    if (aOut.size() >= kMaxPoints) {
+      break;
+    }
+    const auto &hit = hits[index];
     if (!hit.actor || !hit.shape || !seen.insert({hit.actor, hit.shape}).second) {
       continue;
     }
@@ -429,6 +456,7 @@ std::string BuildCollision(const V3 &aCenter, float aRadius, int32_t aActors, Li
       continue;
     }
     (actorType == 0 ? statics : dynamics)++;
+    reach2 = actorDistance2[index];
     PxTransform actorPose{}, localPose{};
     g_stage = "poses";
     Virtual<PxTransform *>(hit.actor, 0xA0, &actorPose);
@@ -483,7 +511,9 @@ std::string BuildCollision(const V3 &aCenter, float aRadius, int32_t aActors, Li
          std::to_string(counts[2]) + ", box " + std::to_string(counts[3]) + ", convex " + std::to_string(counts[4]) +
          ", mesh " + std::to_string(counts[5]) + " with " + std::to_string(triangles) + " tris, heightfield " +
          std::to_string(counts[6]) + "), " + std::to_string(aOut.size() / 2) + " lines" +
-         (aOut.size() >= kMaxPoints ? " (capped)" : "");
+         (aOut.size() >= kMaxPoints
+              ? " (capped: shapes out to about " + std::to_string(static_cast<int>(std::sqrt(reach2))) + " m)"
+              : "");
 }
 
 } // namespace Overlays::Detail
