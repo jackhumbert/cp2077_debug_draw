@@ -145,8 +145,12 @@ void CollectImpl(int32_t aFlag, void *aCollector, const void *aSettings, const v
 //     camera and call CRenderGeometryBatcher::RenderGeometry on buckets 4, 5, 0, 1 of the "renderstage_debugdraw"
 //     stage of cameraData+0x2C40's collector (+0x40). During a sampled one, t_sampleDraw makes the RenderGeometry
 //     probe dump each bucket it is handed.
-using GetFrameInfo_t = const void *(*)(const void *aCtx);
-GetFrameInfo_t s_getFrameInfo = nullptr;
+// SRenderNodeImplContext::GetFrameInfo() const, inlined in 2.51: vfunc +0x20 of the object the context points at.
+const void *GetFrameInfo(const void *aCtx) {
+  auto object = *reinterpret_cast<void *const *>(aCtx);
+  using GetFrameInfo_t = const void *(*)(void *aObject);
+  return (*reinterpret_cast<GetFrameInfo_t *const *>(object))[0x20 / 8](object);
+}
 std::atomic<uint64_t> s_renderFragmentsCalls{0};
 std::atomic<uint64_t> s_renderFragmentsPhase2{0};
 thread_local bool t_sampleDraw = false;
@@ -199,12 +203,6 @@ void Load(const RED4ext::Sdk *aSdk, RED4ext::PluginHandle aHandle) {
   }
   s_sdk = aSdk;
   s_handle = aHandle;
-  // SRenderNodeImplContext::GetFrameInfo() const
-  s_getFrameInfo = Engine::Resolve<GetFrameInfo_t>(643897290);
-  if (!s_getFrameInfo) {
-    aSdk->logger->Error(aHandle, "[diag] GetFrameInfo did not resolve; diagnostics off");
-    return;
-  }
   for (auto &hook : s_hooks) {
     hook.address = RED4ext::UniversalRelocBase::Resolve(hook.hash);
     if (!hook.address ||
@@ -229,7 +227,7 @@ void Unload(const RED4ext::Sdk *aSdk, RED4ext::PluginHandle aHandle) {
 void *CollectDebugTrampoline() { return reinterpret_cast<void *>(s_collectDebugOriginal); }
 
 void BeforeRenderFragments(const void *aNode, const void *aCtx) {
-  if (!kEnabled || !s_getFrameInfo) {
+  if (!kEnabled) {
     return;
   }
   uint64_t index;
@@ -241,7 +239,7 @@ void BeforeRenderFragments(const void *aNode, const void *aCtx) {
     samplePhase2 = Every(s_renderFragmentsPhase2, phase2Index) || phase2Index < 3;
   }
   if (sample || samplePhase2) {
-    auto frameInfo = s_getFrameInfo(aCtx);
+    auto frameInfo = GetFrameInfo(aCtx);
     auto purpose = frameInfo ? At<uint32_t>(frameInfo, 0xFA4) : 0xFFFFFFFF;
     auto cameraData = At<const void *>(aCtx, 0x18);
     auto collector = cameraData ? At<const void *>(cameraData, 0x2C40) : nullptr;

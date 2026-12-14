@@ -65,15 +65,15 @@ namespace Hash {
 // void rend::EngineViewport::BeginFrame(CRenderFrameInfo&, CRenderCameraFrameInfo&, bool, bool)
 constexpr uint32_t EngineViewport_BeginFrame = 661528847;
 // const rend::DebugFilterMask& rend::EngineViewport::GetRenderingMask() const
-constexpr uint32_t EngineViewport_GetRenderingMask = 1337661532;
+// Inlined in 2.51, so no address: EngineInlined.cpp rebuilds it.
 // IRender* GRender
 constexpr uint32_t GRender = 1931610229;
 // rend::IDebugDrawer* CRenderInterface::CreateDebugDrawer(const rend::DebugFilterMask&, uint32, uint32)
 constexpr uint32_t CRenderInterface_CreateDebugDrawer = 3379896304;
 // red::internal::AtomicSharedStorage::AtomicSharedStorage(void*)
-constexpr uint32_t AtomicSharedStorage_ctor = 2893943016;
+// Inlined in 2.51, so no address: EngineInlined.cpp rebuilds it.
 // red::SharedStorage<rend::IDebugDrawer, AtomicSharedStorage>::~SharedStorage()
-constexpr uint32_t DrawerStorage_dtor = 2215321511;
+// Inlined in 2.51, so no address: EngineInlined.cpp rebuilds it.
 // red::SharedStorage<rend::IDebugDrawer, AtomicSharedStorage>::operator=(const SharedStorage&)
 constexpr uint32_t DrawerStorage_assign = 892084943;
 // rend::FragmentBuilder::FragmentBuilder(rend::IDebugDrawer&, uint8, int8)
@@ -83,17 +83,15 @@ constexpr uint32_t FragmentBuilder_dtor = 3134196510;
 // rend::FragmentBuilder::Flush(): submits the pending vertices to the drawer as one fragment
 constexpr uint32_t FragmentBuilder_Flush = 4163898632;
 // rend::FragmentBuilder::EnableOverlay(bool): flushes and toggles the no-depth-test mode bit
-constexpr uint32_t FragmentBuilder_EnableOverlay = 2534346948;
+// Inlined in 2.51, so no address: EngineInlined.cpp rebuilds it.
 // rend::FragmentBuilder::AddLine(const Vector4&, const Vector4&)
 constexpr uint32_t FragmentBuilder_AddLine = 3973190131;
-// rend::FragmentBuilder::AddLines(const Vector4*, uint32 count): count is points, pairs make segments
-constexpr uint32_t FragmentBuilder_AddLines = 86250126;
 // rend::FragmentBuilder::AddWireBox(const Vector4& min, const Vector4& max, const Color&)
 constexpr uint32_t FragmentBuilder_AddWireBox = 365369031;
 // rend::FragmentBuilder::AddWireSphere(const Vector4& center, float radius)
 constexpr uint32_t FragmentBuilder_AddWireSphere = 1932399750;
 // rend::FragmentBuilder::AddWorldText(const Vector4&, int32 dx, int32 dy, red::StringView, float scale)
-constexpr uint32_t FragmentBuilder_AddWorldText = 705305384;
+// Inlined in 2.51, so no address: EngineInlined.cpp rebuilds it.
 // rend::FragmentBuilder::AddFlatText(int32 x, int32 y, red::StringView, float scale): screen pixels
 constexpr uint32_t FragmentBuilder_AddFlatText = 3423147619;
 // rend::FragmentBuilder::AddFlatLine(Vector2, Vector2): screen pixels, in the builder's colour
@@ -106,11 +104,11 @@ constexpr uint32_t FragmentBuilder_AddFatLineFast = 2489980137;
 constexpr uint32_t FragmentBuilder_AddFatArrow = 1453724638;
 // rend::FragmentBuilder::AddSolidIndexedTriangles(red::ArraySpan<const Vector4>, red::ArraySpan<const uint32>, bool):
 // filled triangles in the builder's colour; a span is {begin, end} and arrives as a pointer
-constexpr uint32_t FragmentBuilder_AddSolidIndexedTriangles = 3333957163;
+// Inlined in 2.51, so no address: EngineInlined.cpp rebuilds it.
 // rend::FragmentBuilder::AddSolidCapsule(const Vector4& center, float radius, float halfCylinder, bool): along world Z
 constexpr uint32_t FragmentBuilder_AddSolidCapsule = 3812759114;
 // rend::FragmentBuilder::AddArrow(const Vector4& from, const Vector4& to): head is the last 20 % of the length
-constexpr uint32_t FragmentBuilder_AddArrow = 112857718;
+// Inlined in 2.51, so no address: EngineInlined.cpp rebuilds it.
 // rend::FragmentBuilder::AddTransform(const Matrix&, float scale): X/Y/Z rows as red/green/blue lines, scaled
 constexpr uint32_t FragmentBuilder_AddTransform = 1328813074;
 // rend::FragmentBuilder::AddWireCapsule(const Vector4& center, float radius, float halfCylinder): along world Z
@@ -123,26 +121,26 @@ constexpr uint32_t FragmentBuilder_AddSolidBox = 799872811;
 // rend::FragmentBuilder::AddSolidSphere(const Vector4& center, float radius, bool inside): cached sphere mesh
 constexpr uint32_t FragmentBuilder_AddSolidSphere = 3036288407;
 // rend::FragmentBuilder::EnableTransparency(bool): mode bit 0x2 at +0x40534, flushes when it changes
-constexpr uint32_t FragmentBuilder_EnableTransparency = 4215804636;
+// Inlined in 2.51, so no address: EngineInlined.cpp rebuilds it.
 // void AI::Utils::GetBoundingBoxesFromComponentsOfType<ent::SkinnedMeshComponent>::operator()(const ent::Entity&,
 // red::DynArray<Box>&) const: appends the box at (*(component + 0x200)) + 0x40 of each skinned mesh component; the
 // functor has no state
 constexpr uint32_t AIUtils_GetSkinnedMeshBoxes = 919678575;
 // Box AI::Utils::GetBoundingBox(red::DynArray<Box>&): min/max over the boxes ({FLT_MAX, -FLT_MAX} for none)
-constexpr uint32_t AIUtils_GetBoundingBox = 3848410607;
+// Inlined in 2.51, so no address: EngineInlined.cpp rebuilds it.
 // void rend::FragmentBuilder::BindMaterial(const THandle<IMaterial>&): flushes, then the following geometry uses
 // that material's render resource (a null handle goes back to the engine's debugdraw*.mt)
 constexpr uint32_t FragmentBuilder_BindMaterial = 2570131657;
 // THandle<CMaterialInstance> CreateHandle<CMaterialInstance>(ISerializable* const& parent, THandle<IMaterial>& base):
 // a new instance on top of base (a .mt, or a .mi whose chain is walked for parameters). The engine's own runtime
 // materials (VirtualCameraViewComponent::CreateRemoteMaterial) are made this way.
-constexpr uint32_t CreateHandle_CMaterialInstance = 382547433;
+// Inlined in 2.51, so no address: EngineInlined.cpp rebuilds it.
 // bool CMaterialInstance::WriteParameterRaw(CName, const rtti::IType*, const void*, bool recreateParent): sets one
 // of the root template's parameters in the instance's values; false if there is none of that name and type
 constexpr uint32_t CMaterialInstance_WriteParameterRaw = 855317233;
 // void IMaterial::InvalidateRenderResource(): drops the render material (its cb4 buffer and technique caches); the
 // next GetRenderResource, which BindMaterial calls, builds a new one from the current values and shaders
-constexpr uint32_t IMaterial_InvalidateRenderResource = 2059407427;
+// Inlined in 2.51, so no address: EngineInlined.cpp rebuilds it.
 // Not wrapped: AddSolidCircle ignores its radius (fixed 0.065), AddWireCircle its segment count and plane (16
 // spokes in XY), AddArrow(a, b, float) its float (1 m head), AddFlatRect* their colour floats.
 } // namespace Hash
@@ -178,7 +176,6 @@ using FragmentBuilder_dtor_t = void (*)(void *aBuilder);
 using FragmentBuilder_Flush_t = void (*)(void *aBuilder);
 using FragmentBuilder_EnableOverlay_t = void (*)(void *aBuilder, bool aOn);
 using FragmentBuilder_AddLine_t = void (*)(void *aBuilder, const Vec4 *aA, const Vec4 *aB);
-using FragmentBuilder_AddLines_t = void (*)(void *aBuilder, const Vec4 *aPoints, uint32_t aCount);
 using FragmentBuilder_AddWireBox_t = void (*)(void *aBuilder, const Vec4 *aMin, const Vec4 *aMax, const Rgba *aColor);
 using FragmentBuilder_AddWireSphere_t = void (*)(void *aBuilder, const Vec4 *aCenter, float aRadius);
 using FragmentBuilder_AddWorldText_t = void (*)(void *aBuilder, const Vec4 *aPos, int32_t aDx, int32_t aDy,

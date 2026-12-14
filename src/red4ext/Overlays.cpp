@@ -1,6 +1,7 @@
 #include <RED4ext/RED4ext.hpp>
 
 #include "Overlays.hpp"
+#include "EngineInlined.hpp"
 
 #include <RED4ext/CName.hpp>
 #include <RED4ext/CString.hpp>
@@ -31,12 +32,10 @@ const RED4ext::Sdk *s_sdk = nullptr;
 RED4ext::PluginHandle s_handle = nullptr;
 
 // red::ScopedSharedLock<red::old::RWSpinLock&>: an 8-byte object holding the lock pointer; the ctor takes the read
-// side, the dtor drops it.
-constexpr uint32_t kScopedSharedLock_ctor = 1248140025;
+// side, the dtor drops it. 2.51 inlined the ctor (store the pointer, RWSpinLock::AcquireShared), so that part is
+// rebuilt here.
 constexpr uint32_t kScopedSharedLock_dtor = 1509364729;
-using SharedLockCtor_t = void *(*)(void *aStorage, void *aLock);
 using SharedLockDtor_t = void (*)(void *aStorage);
-SharedLockCtor_t s_lockCtor = nullptr;
 SharedLockDtor_t s_lockDtor = nullptr;
 
 // Locks the overlay code holds on this thread, so a fault while reading engine memory can still let go of them
@@ -61,8 +60,9 @@ void Log(const std::string &aText) {
 }
 
 SharedLock::SharedLock(void *aLock) {
-  if (aLock && s_lockCtor && s_lockDtor) {
-    s_lockCtor(&m_storage, aLock);
+  if (aLock && s_lockDtor) {
+    m_storage = aLock;
+    Engine::Inlined::AcquireShared(aLock);
     m_held = true;
     t_held.push_back(&m_storage);
   }
@@ -381,7 +381,6 @@ uint64_t AppendLines(Source aSource, const RED4ext::Vector4 &aCenter, float aRad
 bool Load(const RED4ext::Sdk *aSdk, RED4ext::PluginHandle aHandle) {
   Detail::s_sdk = aSdk;
   Detail::s_handle = aHandle;
-  Detail::s_lockCtor = reinterpret_cast<Detail::SharedLockCtor_t>(Resolve(Detail::kScopedSharedLock_ctor));
   Detail::s_lockDtor = reinterpret_cast<Detail::SharedLockDtor_t>(Resolve(Detail::kScopedSharedLock_dtor));
   if (!LoadNavmesh()) {
     s_broken[Kind::Navmesh] = true;
@@ -395,7 +394,7 @@ bool Load(const RED4ext::Sdk *aSdk, RED4ext::PluginHandle aHandle) {
     s_broken[Kind::Collision] = true;
     Log("collision: addresses missing, overlay off");
   }
-  return Detail::s_lockCtor && Detail::s_lockDtor;
+  return Detail::s_lockDtor != nullptr;
 }
 
 void Unload(const RED4ext::Sdk *, RED4ext::PluginHandle) {

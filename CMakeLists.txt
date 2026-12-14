@@ -30,7 +30,7 @@ set(LOAD_REDSCRIPT_FROM_RED4EXT ON)
 # 2026-10-29: FindRED4ext (pulled in by configure_red4ext) downloads the latest RED4ext release into
 # game_dir_requirements on every fresh configure. This mod ships no requirements folder, so skip it.
 set(MOD_RED4EXT_DEPENDENCY_ADDED ON)
-list(APPEND MOD_REQUIREMENTS "RED4ext 1.31.0+")
+list(APPEND MOD_REQUIREMENTS "RED4ext 1.32.0+")
 
 # 2026-10-29: cyberpunk_cmake's FindRED4ext.SDK hardcodes ${MOD_SOURCE_DIR}/deps/red4ext.sdk. Adding the target
 # first makes it skip, so DEBUG_DRAW_DEPS_DIR also works for the SDK.

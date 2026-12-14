@@ -244,10 +244,10 @@ a restart. A new material still needs its `.mt` in an archive, which the game lo
 
 ## Requirements
 
-- Cyberpunk 2077 2.5 (executable 3.0.88). Engine addresses are found by hash, so other versions may work. If one does not resolve,
+- Cyberpunk 2077 2.51. Engine addresses are found by hash, so other versions may work. If one does not resolve,
   the log says so and the plugin does nothing: scripts that call `DebugDraw` still compile and run, and draw
   nothing.
-- RED4ext 1.31.0+
+- RED4ext 1.32.0+
 - Redscript 0.5.32+
 
 ## Troubleshooting

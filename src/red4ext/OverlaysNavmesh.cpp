@@ -20,10 +20,36 @@
 namespace Overlays::Detail {
 namespace {
 
-// int dtNavMesh::getTilesAt(int x, int y, const dtMeshTile** tiles, int maxTiles) const
-constexpr uint32_t kGetTilesAt = 3827700168;
-using GetTilesAt_t = int (*)(const void *aNavMesh, int aX, int aY, const void **aTiles, int aMax);
-GetTilesAt_t s_getTilesAt = nullptr;
+// int dtNavMesh::getTilesAt(int x, int y, const dtMeshTile** tiles, int maxTiles) const, inlined in 2.51: Detour's
+// tile hash (m_tileLutMask +0x38, m_posLookup +0x40), each bucket a list through dtMeshTile::next (+0x60).
+int GetTilesAt(const void *aNavMesh, int aX, int aY, const void **aTiles, int aMax) {
+  auto mesh = reinterpret_cast<const char *>(aNavMesh);
+  const auto mask = *reinterpret_cast<const int32_t *>(mesh + 0x38);
+  auto lookup = *reinterpret_cast<const char *const *const *>(mesh + 0x40);
+  if (!lookup) {
+    return 0;
+  }
+  // Detour's computeTileHash: 0x8da6b343 * x + 0xd8163841 * y, in unsigned arithmetic.
+  const uint32_t h = (0x8da6b343u * static_cast<uint32_t>(aX) + 0xd8163841u * static_cast<uint32_t>(aY)) &
+                     static_cast<uint32_t>(mask);
+  int n = 0;
+  for (auto tile = lookup[h]; tile;) {
+    auto header = *reinterpret_cast<const char *const *>(tile + 0x08);
+    if (header && *reinterpret_cast<const int32_t *>(header + 0x08) == aX &&
+        *reinterpret_cast<const int32_t *>(header + 0x0C) == aY) {
+      if (n >= aMax) {
+        break;
+      }
+      aTiles[n++] = tile;
+    }
+    auto next = *reinterpret_cast<const char *const *>(tile + 0x60);
+    if (next == tile) {
+      break; // the game's copy stops on a tile that links to itself
+    }
+    tile = next;
+  }
+  return n;
+}
 
 constexpr uint32_t kNavigationSlot = 2;
 constexpr size_t kNavigationLock = 0x48;
@@ -38,8 +64,7 @@ V3 Game(const float *aRecast, float aLift) { return {aRecast[0], aRecast[2], aRe
 } // namespace
 
 bool LoadNavmesh() {
-  s_getTilesAt = reinterpret_cast<GetTilesAt_t>(Resolve(kGetTilesAt));
-  return s_getTilesAt != nullptr;
+  return true;
 }
 
 std::string BuildNavmesh(const V3 &aCenter, float aRadius, int32_t aAgent, bool aBoundary, Lines &aOut) {
@@ -75,7 +100,7 @@ std::string BuildNavmesh(const V3 &aCenter, float aRadius, int32_t aAgent, bool 
   for (int ty = ty0; ty <= ty1; ++ty) {
     for (int tx = tx0; tx <= tx1; ++tx) {
       const void *found[32];
-      const int n = s_getTilesAt(navmesh, tx, ty, found, 32);
+      const int n = GetTilesAt(navmesh, tx, ty, found, 32);
       for (int t = 0; t < n; ++t) {
         auto tile = reinterpret_cast<const char *>(found[t]);
         auto header = At<const char *>(tile, 0x08);

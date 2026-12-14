@@ -12,15 +12,16 @@
 // which creates CRenderNode_CollectDebug and CRenderNode_RenderDebugFragments (kind 0 before ApplyStaticUpscaling,
 // kind 1 before RenderFinal2D). Normal gameplay takes sub_142276E60, which has no debug node anywhere.
 //
-// So while that main graph is built, this adds the two RenderDebugFragments nodes where the debug graph has them:
+// So while that main graph is built, this adds the two RenderDebugFragments nodes where the debug graph has them
+// (2.51 inlined Create<CRenderNode_RenderDebugFragments>, so AddRenderFragments builds the node the way it did):
 // - the main-scene DoCulling marks the build as the main one;
 // - right after ApplyFXAA (PostFX group, render resolution, before upscaling): kind 0;
 // - right before UpdateGlyphCacheTexture (end of PostFX, after upscaling/sharpening): kind 1.
 // CollectDebug is not added: Collect.cpp collects on the drawing thread instead (see there for why).
 // Graphs are cached per camera setup (CRenderGraphCache), so this runs once per rebuild, not per frame.
-// Builders that already have the nodes (debug, hit proxies, no scene) are recognised by their own
-// Create<CRenderNode_CollectDebug> call coming before DoCulling, and left alone (see CreateCollectDebug for the
-// hit-proxies builder, where it comes after).
+// Builders that already have the nodes (debug, hit proxies, no scene) were recognised by their own
+// Create<CRenderNode_CollectDebug> call, but 2.51 inlined that function, so they cannot be told apart any more and
+// get the two nodes as well. Normal gameplay never uses them; in those modes the shapes may draw twice.
 
 namespace GraphInsert {
 namespace {
@@ -32,22 +33,31 @@ using CreatePlain_t = uint32_t (*)(void *aFactory, uint8_t aGroup, int32_t aType
 using CreateCulling_t = uint32_t (*)(void *aFactory, uint8_t aGroup, int32_t aType, uint64_t aSubtype,
                                      int32_t *aMainScene, int32_t *aCascades, int32_t *aDynamicShadows,
                                      int32_t *aRayTraced, int32_t *aQueryOnlyBoxes);
-using CreateCollectDebug_t = uint32_t (*)(void *aFactory, uint8_t aGroup, int32_t aType, uint64_t aSubtype,
-                                          bool *aSecondList);
-using CreateRenderFragments_t = uint32_t (*)(void *aFactory, uint8_t aGroup, int32_t aType, uint64_t aSubtype,
-                                             int32_t *aKind, uint8_t *aFeatureFlag);
+
+// void* red::memory::Allocate<rend::PoolRenderGraph>(uint32 size, uint32): zeroed; the second argument is unused.
+constexpr uint32_t kAllocateRenderGraph = 1723405435;
+// uint32 rend::NodeGraphFactory::Register(rend::NodeGroupID, const SRenderNodeParameters&)
+constexpr uint32_t kFactoryRegister = 3990298048;
+// const CRenderNode_RenderDebugFragments::`vftable'
+constexpr uint32_t kRenderFragmentsVtable = 892473027;
+struct NodeParameters {
+  int32_t type;
+  int32_t subtype;
+  void *node;
+};
+using AllocateRenderGraph_t = void *(*)(uint32_t aSize, uint32_t aUnused);
+using FactoryRegister_t = uint32_t (*)(void *aFactory, int32_t aGroup, const NodeParameters *aParams);
+AllocateRenderGraph_t s_allocateRenderGraph = nullptr;
+FactoryRegister_t s_factoryRegister = nullptr;
+void *s_renderFragmentsVtable = nullptr;
 
 CreateCulling_t s_cullingOriginal = nullptr;
 CreatePlain_t s_fxaaOriginal = nullptr;
 CreatePlain_t s_glyphOriginal = nullptr;
-CreateCollectDebug_t s_collectDebugOriginal = nullptr;
-CreateRenderFragments_t s_renderFragmentsOriginal = nullptr;
 
 // Graph building runs on one render thread at a time, but keep these atomic to be safe.
-std::atomic<void *> s_nativeFactory{nullptr};   // a builder that created CollectDebug itself
-std::atomic<void *> s_insertedFactory{nullptr}; // the main builder we added CollectDebug to
+std::atomic<void *> s_insertedFactory{nullptr}; // the main builder being patched
 std::atomic<uint32_t> s_graphsPatched{0};
-thread_local bool t_ours = false;
 
 // One value per message: aFormat takes the factory pointer and one %u. Diagnostics only.
 void Log(const char *aFormat, void *aFactory, uint32_t aValue) {
@@ -56,30 +66,17 @@ void Log(const char *aFormat, void *aFactory, uint32_t aValue) {
   }
 }
 
-uint32_t CreateCollectDebug(void *aFactory, uint8_t aGroup, int32_t aType, uint64_t aSubtype, bool *aSecondList) {
-  if (!t_ours) {
-    s_nativeFactory.store(aFactory);
-    // BuildRenderGraphHitProxies creates its DoCulling BEFORE its own CollectDebug nodes, so we may already have
-    // added ours there (harmless: two extra collect nodes). It has no ApplyFXAA, so forget it here or the next
-    // main build at the same stack address would look already patched.
-    void *expected = aFactory;
-    s_insertedFactory.compare_exchange_strong(expected, nullptr);
-  }
-  return s_collectDebugOriginal(aFactory, aGroup, aType, aSubtype, aSecondList);
-}
-
-uint32_t CreateRenderFragments(void *aFactory, uint8_t aGroup, int32_t aType, uint64_t aSubtype, int32_t *aKind,
-                               uint8_t *aFeatureFlag) {
-  return s_renderFragmentsOriginal(aFactory, aGroup, aType, aSubtype, aKind, aFeatureFlag);
-}
-
+// What Create<CRenderNode_RenderDebugFragments> did: a 0x20-byte node (vftable, +0x18 kind, +0x1C feature flag)
+// registered as {4, subtype, node} in group 0.
 void AddRenderFragments(void *aFactory, uint64_t aSubtype, int32_t aKind) {
-  int32_t kind = aKind;
-  uint8_t featureFlag = 0; // FEATFLAG_Default, what the main graph hands RenderFinal2D
-  t_ours = true;
-  // Create<CRenderNode_RenderDebugFragments> ignores group and type: it registers {4, subtype, node} in group 0.
-  s_renderFragmentsOriginal(aFactory, 0, 4, aSubtype, &kind, &featureFlag);
-  t_ours = false;
+  auto node = static_cast<uint8_t *>(s_allocateRenderGraph(0x20, 0));
+  *reinterpret_cast<void **>(node) = s_renderFragmentsVtable;
+  *reinterpret_cast<uint64_t *>(node + 0x08) = 0;
+  node[0x10] &= ~1;
+  *reinterpret_cast<int32_t *>(node + 0x18) = aKind;
+  node[0x1C] = 0; // FEATFLAG_Default, what the main graph hands RenderFinal2D
+  NodeParameters params{4, static_cast<int32_t>(aSubtype), node};
+  s_factoryRegister(aFactory, 0, &params);
 }
 
 uint32_t CreateCulling(void *aFactory, uint8_t aGroup, int32_t aType, uint64_t aSubtype, int32_t *aMainScene,
@@ -89,9 +86,6 @@ uint32_t CreateCulling(void *aFactory, uint8_t aGroup, int32_t aType, uint64_t a
                                   aRayTraced, aQueryOnlyBoxes);
   if (!mainScene) {
     return result;
-  }
-  if (s_nativeFactory.exchange(nullptr) == aFactory) {
-    return result; // a debug-capable builder: it has its own nodes
   }
   if (s_insertedFactory.load() == aFactory) {
     return result; // second main-scene culling in the same build
@@ -134,10 +128,6 @@ struct Hook {
 };
 
 Hook s_hooks[] = {
-    {"Create<CRenderNode_CollectDebug>", 851979914, reinterpret_cast<void *>(&CreateCollectDebug),
-     reinterpret_cast<void **>(&s_collectDebugOriginal)},
-    {"Create<CRenderNode_RenderDebugFragments>", 4053617245, reinterpret_cast<void *>(&CreateRenderFragments),
-     reinterpret_cast<void **>(&s_renderFragmentsOriginal)},
     {"Create<CRenderNode_DoCulling>", 3208738178, reinterpret_cast<void *>(&CreateCulling),
      reinterpret_cast<void **>(&s_cullingOriginal)},
     {"Create<CRenderNode_ApplyFXAA>", 1266953000, reinterpret_cast<void *>(&CreateFxaa),
@@ -151,6 +141,14 @@ Hook s_hooks[] = {
 bool Load(const RED4ext::Sdk *aSdk, RED4ext::PluginHandle aHandle) {
   s_sdk = aSdk;
   s_handle = aHandle;
+  s_allocateRenderGraph = Engine::Resolve<AllocateRenderGraph_t>(kAllocateRenderGraph);
+  s_factoryRegister = Engine::Resolve<FactoryRegister_t>(kFactoryRegister);
+  s_renderFragmentsVtable = Engine::Resolve<void *>(kRenderFragmentsVtable);
+  if (!s_allocateRenderGraph || !s_factoryRegister || !s_renderFragmentsVtable) {
+    aSdk->logger->Error(aHandle, "The render node functions did not resolve; not patching the render graph, nothing "
+                                 "will draw");
+    return false;
+  }
   for (auto &hook : s_hooks) {
     hook.address = RED4ext::UniversalRelocBase::Resolve(hook.hash);
     if (!hook.address) {

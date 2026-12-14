@@ -34,18 +34,29 @@
 namespace Overlays::Detail {
 namespace {
 
-// physics::SceneID world::GetSceneID(const world::RuntimeScene&)
-constexpr uint32_t kGetSceneID = 2913539499;
-// physics::PhysXScene* physics::SceneIdLookup::GetScene(physics::SceneID)
-constexpr uint32_t kGetScene = 926881634;
 // red::UniquePtr<physics::SceneIdLookup> physics::g_sceneLookup
 constexpr uint32_t kSceneLookup = 3885377886;
-
-using GetSceneID_t = uint32_t *(*)(uint32_t *aOut, const void *aRuntimeScene);
-using GetScene_t = void *(*)(void *aLookup, uint32_t aSceneId);
-GetSceneID_t s_getSceneID = nullptr;
-GetScene_t s_getScene = nullptr;
 void **s_sceneLookup = nullptr;
+
+// world::GetSceneID(const world::RuntimeScene&) and physics::SceneIdLookup::GetScene(SceneID), both inlined in 2.51:
+// the scene id is at (*(runtimeScene + 0x60)) + 0x58. An id is index | generation << 16; the lookup holds up to 256
+// scenes, a generation byte per slot at +0x38 and the PhysXScene pointers at +0x948.
+uint32_t GetSceneID(const void *aRuntimeScene) {
+  auto physics = *reinterpret_cast<const char *const *>(reinterpret_cast<const char *>(aRuntimeScene) + 0x60);
+  return physics ? *reinterpret_cast<const uint32_t *>(physics + 0x58) : 0xFFFFFFFF;
+}
+
+void *GetScene(const void *aLookup, uint32_t aSceneId) {
+  const uint32_t index = aSceneId & 0xFFFF;
+  if (aSceneId == 0xFFFFFFFF || index >= 0x100) {
+    return nullptr;
+  }
+  auto lookup = reinterpret_cast<const uint8_t *>(aLookup);
+  if ((aSceneId >> 16) != lookup[0x38 + index]) {
+    return nullptr;
+  }
+  return reinterpret_cast<void *const *>(lookup + 0x948)[index];
+}
 
 struct Quat {
   float x, y, z, w;
@@ -357,10 +368,8 @@ void EmitGeometry(Emitter &e, const PxTransform &aPose, int32_t aType, const cha
 } // namespace
 
 bool LoadCollision() {
-  s_getSceneID = reinterpret_cast<GetSceneID_t>(Resolve(kGetSceneID));
-  s_getScene = reinterpret_cast<GetScene_t>(Resolve(kGetScene));
   s_sceneLookup = reinterpret_cast<void **>(Resolve(kSceneLookup));
-  return s_getSceneID && s_getScene && s_sceneLookup;
+  return s_sceneLookup != nullptr;
 }
 
 std::string BuildCollision(const V3 &aCenter, float aRadius, int32_t aActors, Lines &aOut) {
@@ -368,9 +377,7 @@ std::string BuildCollision(const V3 &aCenter, float aRadius, int32_t aActors, Li
   if (!runtimeScene || !*s_sceneLookup) {
     return "no physics scene";
   }
-  uint32_t sceneId = 0xFFFFFFFF;
-  s_getSceneID(&sceneId, runtimeScene);
-  auto physxScene = reinterpret_cast<const char *>(s_getScene(*s_sceneLookup, sceneId));
+  auto physxScene = reinterpret_cast<const char *>(GetScene(*s_sceneLookup, GetSceneID(runtimeScene)));
   if (!physxScene) {
     return "no PhysXScene";
   }

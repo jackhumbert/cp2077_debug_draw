@@ -3,6 +3,7 @@
 #include "DebugDraw.hpp"
 #include "Diagnostics.hpp"
 #include "Engine.hpp"
+#include "EngineInlined.hpp"
 #include "Geometry.hpp"
 #include "Items.hpp"
 #include "Overlays.hpp"
@@ -1621,31 +1622,37 @@ bool Load(const RED4ext::Sdk *aSdk, RED4ext::PluginHandle aHandle) {
   s_handle = aHandle;
   s_createDebugDrawer = Resolve<CreateDebugDrawer_t>(Hash::CRenderInterface_CreateDebugDrawer);
   s_beginFrameAddress = RED4ext::UniversalRelocBase::Resolve(Hash::EngineViewport_BeginFrame);
-  s_getRenderingMask = Resolve<GetRenderingMask_t>(Hash::EngineViewport_GetRenderingMask);
+  // Inlined in 2.51 (EngineInlined.cpp).
+  const bool inlined = Inlined::Load();
+  if (!inlined) {
+    aSdk->logger->Error(aHandle, "An engine address behind the inlined functions did not resolve");
+    return false;
+  }
+  s_getRenderingMask = &Inlined::GetRenderingMask;
   s_gRender = Resolve<void **>(Hash::GRender);
-  s_storageCtor = Resolve<AtomicSharedStorage_ctor_t>(Hash::AtomicSharedStorage_ctor);
-  s_storageDtor = Resolve<DrawerStorage_dtor_t>(Hash::DrawerStorage_dtor);
+  s_storageCtor = &Inlined::StorageCtor;
+  s_storageDtor = &Inlined::StorageDtor;
   s_storageAssign = Resolve<DrawerStorage_assign_t>(Hash::DrawerStorage_assign);
   s_builderCtor = Resolve<FragmentBuilder_ctor_t>(Hash::FragmentBuilder_ctor);
   s_builderDtor = Resolve<FragmentBuilder_dtor_t>(Hash::FragmentBuilder_dtor);
-  s_enableOverlay = Resolve<FragmentBuilder_EnableOverlay_t>(Hash::FragmentBuilder_EnableOverlay);
-  s_enableTransparency = Resolve<FragmentBuilder_EnableTransparency_t>(Hash::FragmentBuilder_EnableTransparency);
+  s_enableOverlay = &Inlined::EnableOverlay;
+  s_enableTransparency = &Inlined::EnableTransparency;
   s_builderFlush = Resolve<FragmentBuilder_Flush_t>(Hash::FragmentBuilder_Flush);
   s_addLine = Resolve<FragmentBuilder_AddLine_t>(Hash::FragmentBuilder_AddLine);
   s_addWireBox = Resolve<FragmentBuilder_AddWireBox_t>(Hash::FragmentBuilder_AddWireBox);
   s_addWireSphere = Resolve<FragmentBuilder_AddWireSphere_t>(Hash::FragmentBuilder_AddWireSphere);
-  s_addWorldText = Resolve<FragmentBuilder_AddWorldText_t>(Hash::FragmentBuilder_AddWorldText);
+  s_addWorldText = &Inlined::AddWorldText;
   s_addFlatText = Resolve<FragmentBuilder_AddFlatText_t>(Hash::FragmentBuilder_AddFlatText);
   s_addFlatLine = Resolve<FragmentBuilder_AddFlatLine_t>(Hash::FragmentBuilder_AddFlatLine);
   // Optional: without them GetBounds reports no bounds.
   s_getSkinnedMeshBoxes = Resolve<GetSkinnedMeshBoxes_t>(Hash::AIUtils_GetSkinnedMeshBoxes);
-  s_getBoundingBox = Resolve<GetBoundingBox_t>(Hash::AIUtils_GetBoundingBox);
-  s_addArrow = Resolve<FragmentBuilder_AddArrow_t>(Hash::FragmentBuilder_AddArrow);
+  s_getBoundingBox = &Inlined::GetBoundingBox;
+  s_addArrow = &Inlined::AddArrow;
   s_addFatLine = Resolve<FragmentBuilder_AddFatLine_t>(Hash::FragmentBuilder_AddFatLineFast);
   s_bindMaterial = Resolve<FragmentBuilder_BindMaterial_t>(Hash::FragmentBuilder_BindMaterial);
-  s_createMaterialInstance = Resolve<CreateMaterialInstance_t>(Hash::CreateHandle_CMaterialInstance);
+  s_createMaterialInstance = &Inlined::CreateMaterialInstance;
   s_writeParameter = Resolve<MaterialInstance_WriteParameterRaw_t>(Hash::CMaterialInstance_WriteParameterRaw);
-  s_invalidateMaterial = Resolve<Material_InvalidateRenderResource_t>(Hash::IMaterial_InvalidateRenderResource);
+  s_invalidateMaterial = &Inlined::InvalidateRenderResource;
   if (!s_createMaterialInstance || !s_writeParameter || !s_invalidateMaterial) {
     aSdk->logger->Warn(aHandle, "Material instance functions did not resolve; material parameters and shader "
                                 "reload are off");
@@ -1653,8 +1660,7 @@ bool Load(const RED4ext::Sdk *aSdk, RED4ext::PluginHandle aHandle) {
     s_writeParameter = nullptr;
     s_invalidateMaterial = nullptr;
   }
-  s_addSolidTriangles =
-      Resolve<FragmentBuilder_AddSolidIndexedTriangles_t>(Hash::FragmentBuilder_AddSolidIndexedTriangles);
+  s_addSolidTriangles = &Inlined::AddSolidIndexedTriangles;
   s_addSolidCapsule = Resolve<FragmentBuilder_AddSolidCapsule_t>(Hash::FragmentBuilder_AddSolidCapsule);
   s_addFatArrow = Resolve<FragmentBuilder_AddFatLine_t>(Hash::FragmentBuilder_AddFatArrow);
   s_addTransform = Resolve<FragmentBuilder_AddTransform_t>(Hash::FragmentBuilder_AddTransform);
