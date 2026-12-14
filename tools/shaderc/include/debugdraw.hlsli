@@ -17,7 +17,7 @@ cbuffer GlobalShaderConsts : register(b0)
     float4 renderTarget; // xy size in pixels
 };
 
-// Camera constants (type name CameraShaderConsts, 852 bytes). Bound in the debug-draw pixel stage (seen non-zero in
+// Camera constants (type name CameraShaderConsts, 856 bytes). Bound in the debug-draw pixel stage (seen non-zero in
 // game, 3.0.88). Rows 0..3 are world to clip (the debug-draw vertex shader's transform, so known good). c36.xyz is
 // the camera world position according to the shader census (1,709 pixel shaders subtract it from the world
 // position), not checked in game; CameraWorldPosition() derives it from rows 0..3 instead (in game 2026-10-30: the

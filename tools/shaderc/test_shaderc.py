@@ -163,7 +163,7 @@ class ValidateTests(unittest.TestCase):
 
     def test_camera_cb1(self):
         self.assertEqual(shaderc.validate_dump(self.add_cbuffer("CameraShaderConsts", 1, 592)), [])
-        self.assertIn("852 bytes", shaderc.validate_dump(self.add_cbuffer("CameraShaderConsts", 1, 900))[0])
+        self.assertIn("856 bytes", shaderc.validate_dump(self.add_cbuffer("CameraShaderConsts", 1, 900))[0])
 
     def test_parameters_cb4(self):
         dump = self.add_cbuffer("ShaderSpecificConstants", 4, 32)

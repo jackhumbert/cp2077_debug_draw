@@ -1,6 +1,6 @@
-// The interface of the game's debug-draw vertex shaders, read from debugdraw's two (3.0.88):
-//   DrawBuffer factory, VS 46AB074CDBB5F2E3: local to world from cb5 rows 0..2
-//   Debug factory (instanced), VS 687287DC8EC613C8: local to world from the INSTANCE_TRANSFORM0..2 inputs
+// The interface of the game's debug-draw vertex shaders, read from debugdraw's two (game 2.51):
+//   DrawBuffer factory, VS 1205A754DFEB1D0B: local to world from cb5 rows 0..2
+//   Debug factory (instanced), VS 21D1C363514F7BC0: local to world from the INSTANCE_TRANSFORM0..2 inputs
 // Both: world to clip from cb1 rows 0..3, a clip plane in cb1 row 50, colour and uv passed on split the way the pixel
 // shaders read them (debugdraw.hlsli). Build with -D DEBUG_FACTORY for the Debug factory's variant; the inputs must
 // stay exactly these, because they are the factory's input layout.

@@ -73,7 +73,7 @@ and its one global root signature. So the validator requires:
 - output: only `SV_Target0`, a float4, premultiplied (`Premultiply()`);
 - bindings, all in space 0, nothing else:
   - `cb0` GlobalShaderConsts (at most 528 bytes): time in c0.x, render target size in c3.xy;
-  - `cb1` CameraShaderConsts (at most 852 bytes): declared in `debugdraw.hlsli`, camera world position
+  - `cb1` CameraShaderConsts (at most 856 bytes): declared in `debugdraw.hlsli`, camera world position
     `cameraPosition` at c36.xyz. Use it from the include; do not declare b1 again;
   - `cb4` ShaderSpecificConstants: the material parameters, only with `// @param` lines (below), at most one float4
     per parameter;
@@ -150,8 +150,8 @@ debugdraw has two vertex shaders, one per vertex factory, sharing one pixel shad
 
 | factory | donor VS | inputs (the factory's input layout) | constant buffers |
 |---|---|---|---|
-| DrawBuffer | `46AB074CDBB5F2E3` | `POSITION0` xyz r0, `TEXCOORD0` xy r1, `COLOR0` xyzw r2 | cb0, cb1, cb5 (local to world) |
-| Debug (instanced) | `687287DC8EC613C8` | the same, plus `INSTANCE_TRANSFORM0..2` xyzw r3..r5 | cb0, cb1 |
+| DrawBuffer | `1205A754DFEB1D0B` | `POSITION0` xyz r0, `TEXCOORD0` xy r1, `COLOR0` xyzw r2 | cb0, cb1, cb5 (local to world) |
+| Debug (instanced) | `21D1C363514F7BC0` | the same, plus `INSTANCE_TRANSFORM0..2` xyzw r3..r5 | cb0, cb1 |
 
 The vanilla shaders output `SV_Position` r0, `TEXCOORD0` xyzw r1, `TEXCOORD1` xy r2, `SV_ClipDistance0` x r3.
 
@@ -164,7 +164,7 @@ One HLSL file builds both: the tool compiles it with `-T vs_6_0 -O3` once as is 
 The validator checks, with clear messages naming the `@vertex` line and the variant:
 - each variant's inputs equal its factory's layout exactly (semantic, index, mask, register, float);
 - the outputs include `SV_Position`, and both variants write the same outputs;
-- bindings: cb0 (528 bytes max) and cb1 (852), plus cb5 (112) for DrawBuffer, in space 0; nothing else;
+- bindings: cb0 (528 bytes max) and cb1 (856), plus cb5 (112) for DrawBuffer, in space 0; nothing else;
 - `vs_6_0` or lower;
 - every pixel shader input (semantic, index, register, format) is written by both variants at the same register,
   with a mask that covers it. `SV_IsFrontFace`, `SV_PrimitiveID`, `SV_SampleIndex` and `SV_Coverage` are exempt (the
@@ -174,8 +174,8 @@ The output gets `<effect>.drawbuffer.vs.dxbc` and `<effect>.debug.vs.dxbc`, and 
 effect's `material` line:
 
 ```
-vertex <mod>_<effect> 46AB074CDBB5F2E3 <effect>.drawbuffer.vs.dxbc
-vertex <mod>_<effect> 687287DC8EC613C8 <effect>.debug.vs.dxbc
+vertex <mod>_<effect> 1205A754DFEB1D0B <effect>.drawbuffer.vs.dxbc
+vertex <mod>_<effect> 21D1C363514F7BC0 <effect>.debug.vs.dxbc
 ```
 
 The plugin swaps a vertex shader only where the donor's technique uses that ID, so each build serves its own factory.

@@ -25,7 +25,7 @@ name borrow a compiled template and swap in our own pixel shader, compiled from 
   `TEXCOORD2`. `lit_ps` lights solids with face normals from the world position's screen derivatives. In game
   (2026-10-30) both factories' vertex shaders were replaced and spheres, boxes and thick lines drew shaded. Manifest:
   `vertex <material> <donor VS id> <file>` after the material's line, once per factory (debugdraw: DrawBuffer
-  `46AB074CDBB5F2E3`, Debug `687287DC8EC613C8`). `tools/shaderc` builds them from a `// @vertex` line.
+  `1205A754DFEB1D0B`, Debug `21D1C363514F7BC0`). `tools/shaderc` builds them from a `// @vertex` line.
 - `grid.hlsl`, `hologram.hlsl`, `fade.hlsl`: built-in effects. Grid and hologram use `lit_vs.hlsl` for the world
   position; hologram also reads the camera position. Fade reads the view depth from `SV_Position.w`, so it needs no
   vertex shader. Hologram and fade write the alpha, so they are meant for `SetMaterial(..., true)` (translucent).

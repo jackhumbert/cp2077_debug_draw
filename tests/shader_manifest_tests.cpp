@@ -15,8 +15,8 @@ using namespace Shaders;
 namespace {
 
 constexpr uint64_t kDebugDrawPS = 0x2B2312895A89DAD6ull;      // debugdraw's pixel shader
-constexpr uint64_t kDrawBufferVS = 0x46AB074CDBB5F2E3ull;     // its DrawBuffer vertex factory's VS
-constexpr uint64_t kDebugVS = 0x687287DC8EC613C8ull;          // its Debug (instanced) vertex factory's VS
+constexpr uint64_t kDrawBufferVS = 0x1205A754DFEB1D0Bull;     // its DrawBuffer vertex factory's VS
+constexpr uint64_t kDebugVS = 0x21D1C363514F7BC0ull;          // its Debug (instanced) vertex factory's VS
 
 std::vector<uint8_t> Dxbc(uint8_t aTag) {
   std::vector<uint8_t> bytes(64, aTag);
@@ -114,7 +114,7 @@ TEST(manifest_lines_of_every_kind) {
   ParseManifest("# a comment\r\n"
                 "\r\n"
                 "material my_mod_glow debugdraw ps.dxbc\r\n"
-                "vertex my_mod_glow 46AB074CDBB5F2E3 vs.dxbc\r\n"
+                "vertex my_mod_glow 1205A754DFEB1D0B vs.dxbc\r\n"
                 "alias my_mod_plain debugdraw\r\n"
                 "shader 1234ABCD other.dxbc\r\n",
                 "test.txt", read, generation, warnings);
@@ -137,7 +137,7 @@ TEST(manifest_problems_are_reported_and_skipped) {
   ParseManifest("material a_missing debugdraw nowhere.dxbc\n"     // file missing
                 "material a_bad debugdraw bad.dxbc\n"             // not DXBC
                 "material a_short debugdraw short.dxbc\n"         // too short
-                "vertex a_first 46AB074CDBB5F2E3 ps.dxbc\n"       // before its material
+                "vertex a_first 1205A754DFEB1D0B ps.dxbc\n"       // before its material
                 "material a_ok debugdraw ps.dxbc\n"
                 "material a_ok debugdraw ps.dxbc\n"               // defined twice
                 "vertex a_ok notahexid ps.dxbc\n"                 // bad VS ID

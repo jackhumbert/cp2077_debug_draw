@@ -34,7 +34,7 @@ NAME_RE = re.compile(r"^[a-z0-9_]+$")
 
 # Byte sizes of the engine constant buffers a debug-draw pixel shader may bind (docs/shader_constants.md).
 # b4 holds the material parameters: one float4 row per parameter (its size limit depends on the shader).
-ALLOWED_CBUFFERS = {0: ("GlobalShaderConsts", 528), 1: ("CameraShaderConsts", 852), 4: ("ShaderSpecificConstants", None),
+ALLOWED_CBUFFERS = {0: ("GlobalShaderConsts", 528), 1: ("CameraShaderConsts", 856), 4: ("ShaderSpecificConstants", None),
                     7: ("MaterialModifiersConsts", 512)}
 ALLOWED_TEXT = "cb0 (GlobalShaderConsts), cb1 (CameraShaderConsts), cb4 (ShaderSpecificConstants) and cb7 (MaterialModifiersConsts)"
 # Templates whose CName differs from their file stem (docs/shader_research.md).
@@ -188,15 +188,15 @@ EXPECTED_INPUTS = [
 ]
 
 
-# The input layouts of debugdraw's two vertex factories (3.0.88): name, index, mask, register.
+# The input layouts of debugdraw's two vertex factories (game 2.51): name, index, mask, register.
 FACTORY_INPUTS = [("POSITION", 0, "xyz", 0), ("TEXCOORD", 0, "xy", 1), ("COLOR", 0, "xyzw", 2)]
 VERTEX_FACTORIES = [
     # label, file suffix, extra dxc defines, donor VS ID, input layout, constant buffers (register: (name, bytes))
-    ("DrawBuffer", "drawbuffer", [], "46AB074CDBB5F2E3", FACTORY_INPUTS,
-     {0: ("GlobalShaderConsts", 528), 1: ("CameraShaderConsts", 852), 5: ("FrequentVertexConsts", 112)}),
-    ("Debug", "debug", ["-D", "DEBUG_FACTORY"], "687287DC8EC613C8",
+    ("DrawBuffer", "drawbuffer", [], "1205A754DFEB1D0B", FACTORY_INPUTS,
+     {0: ("GlobalShaderConsts", 528), 1: ("CameraShaderConsts", 856), 5: ("FrequentVertexConsts", 112)}),
+    ("Debug", "debug", ["-D", "DEBUG_FACTORY"], "21D1C363514F7BC0",
      FACTORY_INPUTS + [("INSTANCE_TRANSFORM", i, "xyzw", 3 + i) for i in range(3)],
-     {0: ("GlobalShaderConsts", 528), 1: ("CameraShaderConsts", 852)}),
+     {0: ("GlobalShaderConsts", 528), 1: ("CameraShaderConsts", 856)}),
 ]
 # Pixel shader inputs the rasterizer makes, which no vertex shader writes.
 RASTERIZER_INPUTS = {"SV_ISFRONTFACE", "SV_PRIMITIVEID", "SV_SAMPLEINDEX", "SV_COVERAGE"}

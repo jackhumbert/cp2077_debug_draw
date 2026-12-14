@@ -38,7 +38,7 @@
 //                            GetShader answers that ID with the donor PS's entry pointing at the file's bytecode
 //   vertex <name> <donor VS id hex> <file>
 //                            after a material line: where the donor's technique uses that VS (one per vertex
-//                            factory: DrawBuffer 46AB074CDBB5F2E3, Debug 687287DC8EC613C8 for debugdraw), use this
+//                            factory: DrawBuffer 1205A754DFEB1D0B, Debug 21D1C363514F7BC0 for debugdraw), use this
 //                            one instead, the same way (MaterialEntry +0x08)
 //
 // Reload (DebugDraw.ReloadShaders): the manifests are read again into a new generation, and DebugDraw invalidates its
